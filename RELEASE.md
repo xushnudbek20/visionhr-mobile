@@ -109,11 +109,17 @@ git show cb35bcc:android/app/build.gradle.kts | sed -n '24,27p'
 | Category | Business / Productivity |
 | Content Rights | Uchinchi tomon kontenti yo'q |
 | Age Rating | **4+** (barcha savollar No/None) |
+| iOS versiya | **1.0.3**, Copyright `2026 Vision HR`, Support/Marketing URL `https://visionhr.uz` |
+| Reliz usuli | **Manually release** — App Review tasdiqlagach ham "Release" tugmasini siz bosasiz |
 
-Qolganlari: versiya `1.0.3`, Support/Marketing URL, listing matni (Subtitle,
-Description, Keywords — [APPSTORE_LISTING.md](APPSTORE_LISTING.md) ko'rib chiqilgach),
-skrinshotlar, App Review demo hisobi, build (Codemagic — App Store Connect API kaliti,
-Admin roli kerak).
+Qolganlari (hammasi egasi yoki Admin tomonidan):
+- App Privacy → **Publish** tugmasi (oyna ochiq turibdi)
+- Listing matni: Subtitle, Promotional Text, Description, Keywords —
+  [APPSTORE_LISTING.md](APPSTORE_LISTING.md) ko'rib chiqilgach kiritiladi
+- App Review Information: demo login/parol, filial koordinatasi, aloqa ism/telefon/email
+- Skrinshotlar: 6.9" iPhone, 1290×2796, haqiqiy qurilmada (ML Kit simulyatorda ishlamaydi)
+- Build: Codemagic `ios-release` → App Store Connect API kaliti kerak → Saeed Mahmood
+  sizni Admin qilishi kerak
 
 ## iOS: birinchi submission
 
