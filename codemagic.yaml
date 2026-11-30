@@ -22,7 +22,7 @@ workflows:
     environment:
       <<: *flutter_env
       android_signing:
-        - visionhr_upload_key
+        - visionhr
       groups:
         - google_play
       vars:

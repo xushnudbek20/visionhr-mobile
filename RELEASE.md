@@ -68,7 +68,7 @@ Parollarni men so'ramayman — hammasini o'zingiz Codemagic interfeysiga kiritas
 
 1. **Repo ulash** — codemagic.io → Add application → GitHub → `xushnudbek20/visionhr-mobile`
 2. **Android keystore** — Teams → Code signing identities → Android keystores:
-   - Reference name: `visionhr_upload_key` (yaml shu nomni kutadi)
+   - Reference name: `visionhr` (yaml shu nomni kutadi)
    - Fayl: `android/app/visionhr.jks`, alias `visionhr`
    - Parollar: git tarixidagi `cb35bcc` commitidan olasiz (pastga qarang)
 3. **Google Play API** — Play Console → Setup → API access → service account yarating,
