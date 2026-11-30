@@ -1,0 +1,134 @@
+# Vision HR — reliz qo'llanmasi
+
+Bu fayl 2026-11-30 da Play Console'dan **tekshirib olingan** faktlarga asoslangan.
+
+## Tasdiqlangan holat
+
+| Nima | Qiymat |
+|---|---|
+| Play developer akkaunt | Salomhayot (`walmartworldwide.llc@gmail.com` ostida) |
+| Play package nomi | `com.visionhr.hr_mobile` — repodagi `applicationId` bilan mos |
+| Play'dagi joriy reliz | **versionCode 7, versionName 1.0.2** (21-aprel 2026) |
+| Play App Signing | **Yoqilgan** — asl imzolash kalitini Google saqlaydi |
+| Upload key | Lokal `android/app/visionhr.jks`, alias `visionhr` |
+| App Store Connect | Ilova hali yaratilmagan — birinchi submission |
+| Keyingi reliz | **1.0.3+8** (`pubspec.yaml` da o'rnatildi) |
+
+Play App Signing yoqilgani muhim: upload key yo'qolsa ham ilova boy berilmaydi —
+Play Console → App signing → Upload key → **Request reset** orqali yangisini qo'yish mumkin
+(Google tasdig'i ~2 ish kuni).
+
+## Android: imzolangan AAB
+
+Parollarni hech qachon buyruq tarixiga yoki repoga yozmang. Terminalda:
+
+```sh
+cd ~/projects/vision-hr/hr-mobile
+export VISIONHR_KEYSTORE_PATH="$PWD/android/app/visionhr.jks"
+export VISIONHR_KEY_ALIAS=visionhr
+read -rs "VISIONHR_KEY_PASSWORD?Key password: " && echo && export VISIONHR_KEY_PASSWORD
+read -rs "VISIONHR_STORE_PASSWORD?Store password: " && echo && export VISIONHR_STORE_PASSWORD
+flutter build appbundle --release
+```
+
+Natija: `build/app/outputs/bundle/release/app-release.aab`
+
+### Kalit to'g'riligini oldindan tekshirish
+
+```sh
+keytool -list -v -keystore android/app/visionhr.jks -alias visionhr | grep -A1 "SHA256:"
+```
+
+Chiqqan SHA-256 ni Play Console → App signing → **Upload key** → "SHA-256 certificate
+fingerprint" bilan solishtiring. Mos kelsa — build yuklanadi.
+
+### Play Console'ga yuklash
+
+1. Play Console → Vision HR → Production → **Create new release**
+2. `app-release.aab` ni yuklang (versionCode 8 bo'lishi kerak)
+3. Release notes yozing
+4. **Review release** → Rollout
+
+## Codemagic — bulutli build (Xcode'siz yo'l)
+
+[codemagic.yaml](codemagic.yaml) ikkita workflow beradi. iOS build Codemagic'ning
+macOS mashinasida bajariladi, shuning uchun lokal Mac'da Xcode kerak emas.
+
+| Workflow | Nima qiladi | Qayerga tushadi |
+|---|---|---|
+| `android-release` | Imzolangan AAB, versionCode Play'dagidan avtomat oshadi | Play **internal** trek |
+| `ios-release` | Imzolangan IPA | **TestFlight** |
+
+Ikkalasi ham ataylab oxirgi qadamda to'xtaydi: Play'da `internal` → `production` ga
+"promote" qilish va App Store'ga yuborish qo'lda tasdiqlanadi.
+
+### Sozlash (bir marta, Codemagic UI'da)
+
+Parollarni men so'ramayman — hammasini o'zingiz Codemagic interfeysiga kiritasiz.
+
+1. **Repo ulash** — codemagic.io → Add application → GitHub → `xushnudbek20/visionhr-mobile`
+2. **Android keystore** — Teams → Code signing identities → Android keystores:
+   - Reference name: `visionhr_upload_key` (yaml shu nomni kutadi)
+   - Fayl: `android/app/visionhr.jks`, alias `visionhr`
+   - Parollar: git tarixidagi `cb35bcc` commitidan olasiz (pastga qarang)
+3. **Google Play API** — Play Console → Setup → API access → service account yarating,
+   JSON kalitni oling. Codemagic → Environment variables → guruh `google_play`,
+   o'zgaruvchi nomi `GCLOUD_SERVICE_ACCOUNT_CREDENTIALS`, **Secure** belgilang.
+4. **App Store Connect API kaliti** — App Store Connect → Users and Access →
+   Integrations → App Store Connect API → yangi kalit (Admin yoki App Manager).
+   Codemagic → Teams → Integrations → App Store Connect, nomi **`VisionHR ASC Key`**
+   (yaml shu nomni kutadi). Issuer ID, Key ID va `.p8` faylni kiritasiz.
+5. **Bundle ID ro'yxatdan o'tkazish** — Apple Developer portalda `uz.visionhr.mobile`
+   identifikatorini yarating, so'ng App Store Connect'da shu bundle ID bilan yangi
+   ilova oching.
+6. Ilova yaratilgandan keyin uning App Store ID'sini `ios-release` workflow'iga
+   `APP_STORE_APP_ID` o'zgaruvchisi sifatida qo'shing — shunda build raqami
+   TestFlight'dagidan avtomat oshadi.
+
+### Keystore parolini topish
+
+Parol `cb35bcc` commitida ochiq qolgan (repo public — shuning uchun uni
+almashtirish kerak, pastga qarang):
+
+```sh
+git show cb35bcc:android/app/build.gradle.kts | sed -n '24,27p'
+```
+
+> ⚠️ Bu parol GitHub'da ommaviy tarixda turibdi. Codemagic sozlangandan keyin
+> Play Console → App signing → Upload key → **Request reset** orqali yangi upload
+> key qo'ying va Codemagic'dagi keystore'ni yangilang. App signing key Google'da,
+> shuning uchun ilova xavf ostida emas.
+
+## iOS: birinchi submission
+
+Xcode o'rnatilgandan keyin:
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -license accept
+cd ios && pod install && cd ..
+open ios/Runner.xcworkspace
+```
+
+Xcode → Runner target → Signing & Capabilities:
+- Automatically manage signing ✅
+- Team: Apple Developer hisobingiz
+- Bundle Identifier: `uz.visionhr.mobile` (tegmang)
+
+Keyin:
+
+```sh
+flutter build ipa --release
+```
+
+Natija: `build/ios/ipa/hr_mobile.ipa` → Transporter yoki Xcode Organizer orqali
+App Store Connect'ga yuklanadi.
+
+Qolgan metadata va rad etilish xavflari uchun [APPSTORE.md](APPSTORE.md) ga qarang.
+
+## Har relizdan oldin
+
+- [ ] `pubspec.yaml` dagi `version:` oshirilgan (Play'dagi versionCode'dan katta)
+- [ ] `flutter analyze` toza
+- [ ] Haqiqiy qurilmada kamera + GPS + login sinalgan (simulyatorda ML Kit ishlamaydi)
+- [ ] Imzolangan AAB `visionhr.jks` bilan yig'ilgan

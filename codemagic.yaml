@@ -1,0 +1,162 @@
+# Vision HR — Codemagic bulutli build
+#
+# iOS build Codemagic'ning macOS mashinasida bajariladi, shuning uchun lokal
+# Mac'da Xcode kerak emas. Android ham shu yerda yig'iladi.
+#
+# Codemagic UI'da sozlanishi kerak bo'lgan narsalar README oxirida — "Sozlash" bo'limida.
+
+definitions:
+  flutter_env: &flutter_env
+    flutter: 3.41.6
+    java: 17
+
+workflows:
+  # ───────────────────────────────────────────────────────────────
+  # ANDROID → Google Play
+  # ───────────────────────────────────────────────────────────────
+  android-release:
+    name: Android release (AAB → Play)
+    instance_type: linux_x2
+    max_build_duration: 60
+
+    environment:
+      <<: *flutter_env
+      android_signing:
+        - visionhr_upload_key
+      groups:
+        - google_play
+      vars:
+        PACKAGE_NAME: "com.visionhr.hr_mobile"
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/.gradle/caches
+
+    scripts:
+      - name: Flutter paketlarini olish
+        script: flutter pub get
+
+      - name: Kodni tekshirish
+        script: flutter analyze
+
+      - name: Build raqamini Play'dagidan oshirish
+        script: |
+          set -e
+          LATEST=$(google-play get-latest-build-number \
+            --package-name "$PACKAGE_NAME" \
+            --tracks production internal alpha beta)
+          echo "Play'dagi eng yuqori versionCode: $LATEST"
+          echo "BUILD_NUMBER=$((LATEST + 1))" >> $CM_ENV
+
+      - name: Imzolangan AAB yig'ish
+        script: |
+          set -e
+          # build.gradle.kts shu nomdagi env o'zgaruvchilarni kutadi;
+          # Codemagic esa CM_* nomlari bilan beradi — shu yerda moslanadi.
+          VISIONHR_KEYSTORE_PATH="$CM_KEYSTORE_PATH" \
+          VISIONHR_KEY_ALIAS="$CM_KEY_ALIAS" \
+          VISIONHR_KEY_PASSWORD="$CM_KEY_PASSWORD" \
+          VISIONHR_STORE_PASSWORD="$CM_KEYSTORE_PASSWORD" \
+          flutter build appbundle --release \
+            --build-number="$BUILD_NUMBER"
+
+    artifacts:
+      - build/**/outputs/bundle/**/*.aab
+      - build/**/outputs/**/mapping.txt
+
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        # Avval internal trekka tushadi. Tekshirgach Play Console'da
+        # production'ga "promote" qilinadi — tasodifan jonli relizga chiqmasligi uchun.
+        track: internal
+        submit_as_draft: false
+      email:
+        recipients:
+          - xushnud.khan@gmail.com
+        notify:
+          success: true
+          failure: true
+
+  # ───────────────────────────────────────────────────────────────
+  # iOS → App Store Connect / TestFlight
+  # ───────────────────────────────────────────────────────────────
+  ios-release:
+    name: iOS release (IPA → TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+
+    environment:
+      <<: *flutter_env
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: uz.visionhr.mobile
+      vars:
+        BUNDLE_ID: "uz.visionhr.mobile"
+
+    integrations:
+      # Codemagic UI → Teams → Integrations → App Store Connect
+      # da yaratilgan kalit nomi bilan bir xil bo'lishi kerak.
+      app_store_connect: VisionHR ASC Key
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
+
+    scripts:
+      - name: Flutter paketlarini olish
+        script: flutter pub get
+
+      - name: CocoaPods o'rnatish
+        script: |
+          set -e
+          cd ios && pod install
+
+      - name: Build raqamini TestFlight'dagidan oshirish
+        script: |
+          set -e
+          # Birinchi submission'da ilova App Store Connect'da hali yo'q —
+          # bunda pubspec.yaml dagi raqam ishlatiladi.
+          if [ -z "$APP_STORE_APP_ID" ]; then
+            echo "APP_STORE_APP_ID o'rnatilmagan — pubspec.yaml dagi build raqami ishlatiladi."
+            exit 0
+          fi
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID" 2>/dev/null || echo "0")
+          echo "TestFlight'dagi eng yuqori build: $LATEST"
+          echo "BUILD_NUMBER=$((LATEST + 1))" >> $CM_ENV
+
+      - name: Imzolash profillarini Xcode loyihasiga qo'llash
+        script: xcode-project use-profiles
+
+      - name: IPA yig'ish
+        script: |
+          set -e
+          BUILD_ARG=""
+          if [ -n "$BUILD_NUMBER" ]; then
+            BUILD_ARG="--build-number=$BUILD_NUMBER"
+          fi
+          flutter build ipa --release $BUILD_ARG \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # TestFlight'ga tushadi. App Store'ga yuborish qo'lda tasdiqlanadi —
+        # listing va skrinshotlar tayyor bo'lgandan keyin.
+        submit_to_testflight: true
+        submit_to_app_store: false
+      email:
+        recipients:
+          - xushnud.khan@gmail.com
+        notify:
+          success: true
+          failure: true
