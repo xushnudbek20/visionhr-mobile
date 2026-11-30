@@ -1,13 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:hr_mobile/core/network/dio_client.dart';
-import 'package:hr_mobile/features/auth/repository/auth_repository.dart';
-import 'package:hr_mobile/features/auth/models/user_model.dart';
-import 'package:hr_mobile/features/dashboard/models/inout_model.dart';
-import 'package:hr_mobile/features/dashboard/repository/dashboard_repository.dart';
 import 'package:hr_mobile/features/auth/presentation/login_provider.dart';
-import 'package:hr_mobile/core/constants/app_colors.dart';
+import 'package:hr_mobile/shared/theme/desk.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -17,127 +12,141 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _loginController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isPasswordVisible = false;
+  final _form = GlobalKey<FormState>();
+  final _login = TextEditingController();
+  final _password = TextEditingController();
+  bool _visible = false;
 
   @override
   void dispose() {
-    _loginController.dispose();
-    _passwordController.dispose();
+    _login.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _handleLogin() async {
-    final login = _loginController.text.trim();
-    final password = _passwordController.text.trim();
-
-    if (login.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Iltimos, login va parolni kiriting")),
-      );
+  Future<void> _submit() async {
+    if (ref.read(authProvider).isLoading || !_form.currentState!.validate()) {
       return;
     }
-
-    final success = await ref.read(authProvider.notifier).login(login, password);
-    if (!success) {
-      final error = ref.read(authProvider).error;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error ?? "Xatolik yuz berdi"), backgroundColor: AppColors.error),
-        );
-      }
+    FocusScope.of(context).unfocus();
+    if (await ref
+        .read(authProvider.notifier)
+        .login(_login.text.trim(), _password.text)) {
+      TextInput.finishAutofillContext();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authProvider);
-
+    final auth = ref.watch(authProvider);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Logo
-              Image.asset('assets/images/logo.png', height: 100, errorBuilder: (context, error, stackTrace) => const Icon(Icons.business, size: 100, color: AppColors.primary)),
-              const SizedBox(height: 16),
-              Text(
-                "VISION HR",
-                style: GoogleFonts.manrope(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.onSurface,
-                ),
-              ),
-              const SizedBox(height: 40),
-              // Login Input
-              TextFormField(
-                controller: _loginController,
-                decoration: InputDecoration(
-                  labelText: "Login",
-                  prefixIcon: const Icon(Icons.person),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  filled: true,
-                  fillColor: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 20),
-              // Password Input
-              TextFormField(
-                controller: _passwordController,
-                obscureText: !_isPasswordVisible,
-                decoration: InputDecoration(
-                  labelText: "Parol",
-                  prefixIcon: const Icon(Icons.lock),
-                  suffixIcon: IconButton(
-                    icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
-                  ),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  filled: true,
-                  fillColor: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 32),
-              // Login Button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: authState.isLoading ? null : _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: authState.isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            "KIRISH",
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      backgroundColor: Desk.paper,
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ColoredBox(
+                color: Desk.peach,
+                child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                          24, keyboard ? 8 : 24, 24, keyboard ? 8 : 20),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('VisionHR', style: Desk.title(20)),
+                            if (!keyboard) ...[
+                              const SizedBox(height: 30),
+                              Text('Ish stolingizga\nxush kelibsiz.',
+                                  style: Desk.title(38)),
+                            ]
+                          ]),
+                    ))),
+            if (!keyboard)
+              AspectRatio(
+                  aspectRatio: 2.35,
+                  child: Image.asset('assets/desk/scene-before.jpg',
+                      fit: BoxFit.cover, excludeFromSemantics: true)),
+            SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 27, 24, 28),
+                  child: AutofillGroup(
+                      child: Form(
+                    key: _form,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('Hisobga kirish', style: Desk.title(25)),
+                          const SizedBox(height: 22),
+                          TextFormField(
+                              controller: _login,
+                              autofillHints: const [AutofillHints.username],
+                              textInputAction: TextInputAction.next,
+                              autocorrect: false,
+                              decoration: const InputDecoration(
+                                  labelText: 'Login',
+                                  prefixIcon:
+                                      Icon(Icons.person_outline_rounded)),
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Loginingizni kiriting'
+                                  : null),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                              controller: _password,
+                              obscureText: !_visible,
+                              autofillHints: const [AutofillHints.password],
+                              onFieldSubmitted: (_) => _submit(),
+                              decoration: InputDecoration(
+                                  labelText: 'Parol',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                      tooltip: _visible
+                                          ? 'Parolni yashirish'
+                                          : 'Parolni ko‘rsatish',
+                                      onPressed: () =>
+                                          setState(() => _visible = !_visible),
+                                      icon: Icon(_visible
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined))),
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Parolingizni kiriting'
+                                  : null),
+                          if (auth.error != null) ...[
+                            const SizedBox(height: 12),
+                            Semantics(
+                                liveRegion: true,
+                                child: Text(auth.error!,
+                                    style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error))),
+                            Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                    onPressed: auth.isLoading
+                                        ? null
+                                        : ref
+                                            .read(authProvider.notifier)
+                                            .checkToken,
+                                    child: const Text('Qayta tekshirish'))),
+                          ],
+                          const SizedBox(height: 20),
+                          DeskButton(auth.isLoading ? 'Kirilmoqda…' : 'Kirish',
+                              icon: Icons.login_rounded,
+                              onPressed: _submit,
+                              busy: auth.isLoading),
+                        ]),
+                  )),
+                )),
+          ]),
+        )),
       ),
     );
   }

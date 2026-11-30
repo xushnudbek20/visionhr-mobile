@@ -3,6 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:hr_mobile/features/dashboard/models/inout_model.dart';
 import 'package:hr_mobile/features/dashboard/repository/dashboard_repository.dart';
 import 'package:hr_mobile/features/auth/presentation/login_provider.dart';
+import 'package:hr_mobile/core/network/api_error.dart';
+import 'package:dio/dio.dart';
+
+final attendanceClockProvider =
+    Provider<DateTime Function()>((ref) => DateTime.now);
 
 final dashboardRepositoryProvider = Provider((ref) {
   final dio = ref.watch(dioProvider);
@@ -37,8 +42,17 @@ class DashboardState {
   }
 
   // Helper getters
-  InOutModel? get firstIn => logs.isEmpty ? null : logs.where((l) => l.type == 'in').firstOrNull;
-  InOutModel? get lastOut => logs.isEmpty ? null : logs.where((l) => l.type == 'out').lastOrNull;
+  InOutModel? get firstIn {
+    final entries = logs.where((log) => log.type == 'in').toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return entries.firstOrNull;
+  }
+
+  InOutModel? get lastOut {
+    final entries = logs.where((log) => log.type == 'out').toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return entries.lastOrNull;
+  }
 }
 
 class DashboardNotifier extends StateNotifier<DashboardState> {
@@ -52,7 +66,8 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     if (user == null) return;
 
     state = state.copyWith(isLoading: true, error: null);
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final today =
+        DateFormat('yyyy-MM-dd').format(_ref.read(attendanceClockProvider)());
 
     Map<String, dynamic>? userDetails;
     List<InOutModel> logs = [];
@@ -61,21 +76,28 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     try {
       userDetails = await _repository.getUserDetails(user.id);
     } catch (e) {
-      print("getUserDetails Error: $e");
-      errorMsg = e.toString();
+      if (e is DioException && e.response?.statusCode == 401) {
+        await _ref.read(authProvider.notifier).logout();
+        return;
+      }
+      errorMsg = apiErrorMessage(e);
     }
 
     try {
-      logs = await _repository.getAttendanceLogs(userId: user.id, fromDate: today, toDate: today);
+      logs = await _repository.getAttendanceLogs(
+          userId: user.id, fromDate: today, toDate: today);
     } catch (e) {
-      print("getAttendanceLogs Error: $e");
-      errorMsg ??= e.toString();
+      if (e is DioException && e.response?.statusCode == 401) {
+        await _ref.read(authProvider.notifier).logout();
+        return;
+      }
+      errorMsg ??= apiErrorMessage(e);
     }
 
     state = state.copyWith(
       isLoading: false,
-      userDetails: userDetails,
-      logs: logs,
+      userDetails: userDetails ?? state.userDetails,
+      logs: errorMsg == null ? logs : (logs.isEmpty ? state.logs : logs),
       error: errorMsg,
     );
 
@@ -84,14 +106,18 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       final newStatus = userDetails['on_work_status'];
       if (newStatus != null && newStatus != user.onWorkStatus) {
         _ref.read(authProvider.notifier).updateUser(
-          user.copyWith(onWorkStatus: newStatus is int ? newStatus : int.tryParse(newStatus.toString())),
-        );
+              user.copyWith(
+                  onWorkStatus: newStatus is int
+                      ? newStatus
+                      : int.tryParse(newStatus.toString())),
+            );
       }
     }
   }
 }
 
-final dashboardProvider = StateNotifierProvider<DashboardNotifier, DashboardState>((ref) {
+final dashboardProvider =
+    StateNotifierProvider.autoDispose<DashboardNotifier, DashboardState>((ref) {
   final repository = ref.watch(dashboardRepositoryProvider);
   return DashboardNotifier(repository, ref);
 });

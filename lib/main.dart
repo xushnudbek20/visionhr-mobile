@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hr_mobile/features/auth/presentation/login_provider.dart';
 import 'package:hr_mobile/features/auth/presentation/login_screen.dart';
 import 'package:hr_mobile/features/dashboard/presentation/dashboard_screen.dart';
@@ -26,9 +25,11 @@ class MyApp extends ConsumerWidget {
       title: 'Vision HR',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: authState.isAuthenticated 
-          ? const DashboardScreen() 
-          : const LoginScreen(),
+      home: authState.isCheckingToken
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : authState.isAuthenticated
+              ? const DashboardScreen()
+              : const LoginScreen(),
     );
   }
 }

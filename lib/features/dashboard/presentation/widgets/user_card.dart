@@ -1,112 +1,78 @@
 import 'package:flutter/material.dart';
+import 'package:hr_mobile/shared/theme/desk.dart';
 import 'package:hr_mobile/features/auth/models/user_model.dart';
-import 'package:hr_mobile/core/constants/app_colors.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class UserCard extends StatelessWidget {
+  const UserCard({super.key, required this.user, this.details});
+
   final UserModel user;
   final Map<String, dynamic>? details;
 
-  const UserCard({super.key, required this.user, this.details});
-
   @override
   Widget build(BuildContext context) {
-    final locationName = details?['locations'] != null && (details!['locations'] as List).isNotEmpty
-        ? (details!['locations'] as List).first['name']
-        : (details?['location']?['name'] ?? 'Filial biriktirilmagan');
-    final schedule = details?['employee_schedule'] ?? details?['employeeSchedule'];
-    final timeStr = schedule != null && schedule['start_time'] != null && schedule['end_time'] != null
-        ? "${schedule['start_time'].toString().substring(0, 5)} - ${schedule['end_time'].toString().substring(0, 5)}" 
-        : "--:-- - --:--";
+    final locations = details?['locations'];
+    final firstLocation =
+        locations is List && locations.isNotEmpty ? locations.first : null;
+    final location = details?['location'];
+    final locationName =
+        ((firstLocation is Map ? firstLocation['name'] : null) ??
+                (location is Map ? location['name'] : null) ??
+                'Filial biriktirilmagan')
+            .toString();
+    final schedule =
+        details?['employee_schedule'] ?? details?['employeeSchedule'];
+    final startTime =
+        schedule is Map ? schedule['start_time']?.toString() : null;
+    final endTime = schedule is Map ? schedule['end_time']?.toString() : null;
+    final timeStr = startTime != null &&
+            endTime != null &&
+            startTime.length >= 5 &&
+            endTime.length >= 5
+        ? '${startTime.substring(0, 5)} — ${endTime.substring(0, 5)}'
+        : '—';
+    final photo = user.photoUrl;
+    final photoUrl = photo == null
+        ? null
+        : photo.startsWith('https://')
+            ? photo
+            : 'https://api.visionhr.uz/storage/${photo.replaceFirst(RegExp(r'^/?storage/'), '')}';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 35,
-                  backgroundColor: AppColors.primaryFixed,
-                  backgroundImage: user.photoUrl != null 
-                      ? NetworkImage("https://api.visionhr.uz/storage/${user.photoUrl}") 
-                      : null,
-                  child: user.photoUrl == null 
-                      ? const Icon(Icons.person, size: 40, color: AppColors.primary) 
-                      : null,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.name,
-                        style: GoogleFonts.manrope(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        user.role?.displayName ?? "Xodim",
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            _buildInfoRow(Icons.location_on, "Ish joyi", locationName),
-            const SizedBox(height: 12),
-            _buildInfoRow(Icons.access_time, "Ish grafigi", timeStr),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(IconData icon, String label, String value) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.primaryFixed,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 20, color: AppColors.primary),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.secondary,
-                ),
-              ),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    final initials = user.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.characters.first)
+        .join()
+        .toUpperCase();
+    return Row(children: [
+      CircleAvatar(
+          radius: 21,
+          backgroundColor: const Color(0xffe5ece6),
+          foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
+          child: Text(initials, style: Desk.title(14))),
+      const SizedBox(width: 11),
+      Expanded(
+          flex: 3,
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(user.name, style: Desk.title(16)),
+            Text(
+                [
+                  if (user.role?.displayName?.isNotEmpty == true)
+                    user.role!.displayName!,
+                  locationName
+                ].join(' · '),
+                style: const TextStyle(color: Desk.muted, fontSize: 12)),
+          ])),
+      const SizedBox(width: 8),
+      Flexible(
+          flex: 2,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const Text('Ish grafigi',
+                style: TextStyle(color: Desk.muted, fontSize: 11)),
+            Text(timeStr, textAlign: TextAlign.end, style: Desk.title(13)),
+          ])),
+    ]);
   }
 }

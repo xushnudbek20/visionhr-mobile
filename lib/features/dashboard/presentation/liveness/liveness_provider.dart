@@ -76,8 +76,12 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
   final DashboardRepository _repository;
   final Ref _ref;
   CameraController? _cameraController;
+  bool _initializationPending = false;
   bool _isDetecting = false;
   bool _autoCaptureTriggered = false;
+  bool get cameraPermissionDenied =>
+      state.phase == LivenessPhase.error &&
+      state.message == 'Kamera ruxsati berilmadi';
 
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
@@ -101,18 +105,22 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
   CameraController? get controller => _cameraController;
 
   Future<void> initializeCamera() async {
-    final status = await Permission.camera.request();
-    if (!status.isGranted) {
-      state = state.copyWith(
-        isInitializing: false,
-        message: "Kamera ruxsati berilmadi",
-        phase: LivenessPhase.error,
-      );
-      return;
-    }
-
+    if (_initializationPending || _cameraController != null) return;
+    _initializationPending = true;
+    if (!state.isInitializing) state = LivenessState();
     try {
+      final status = await Permission.camera.request();
+      if (!mounted) return;
+      if (!status.isGranted) {
+        state = state.copyWith(
+          isInitializing: false,
+          message: 'Kamera ruxsati berilmadi',
+          phase: LivenessPhase.error,
+        );
+        return;
+      }
       final cameras = await availableCameras();
+      if (!mounted) return;
       final frontCamera = cameras.firstWhere(
         (camera) => camera.lensDirection == CameraLensDirection.front,
       );
@@ -127,6 +135,7 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
       );
 
       await _cameraController!.initialize();
+      if (!mounted) return;
 
       state = state.copyWith(
         isInitializing: false,
@@ -135,21 +144,29 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
       );
 
       // Start image stream for face detection
-      _startImageStream();
+      await _startImageStream();
     } catch (e) {
+      if (!mounted) return;
+      debugPrint('Kamera xatosi: $e');
       state = state.copyWith(
         isInitializing: false,
-        message: "Kamera xatosi: ${e.toString()}",
+        message:
+            'Old kamerani ochib bo‘lmadi. Profilga qaytib, qayta urinib ko‘ring.',
         phase: LivenessPhase.error,
       );
+    } finally {
+      _initializationPending = false;
     }
   }
 
-  void _startImageStream() {
-    if (_cameraController == null || !_cameraController!.value.isInitialized) return;
+  Future<void> _startImageStream() async {
+    if (_cameraController == null || !_cameraController!.value.isInitialized) {
+      return;
+    }
 
-    _cameraController!.startImageStream((CameraImage image) {
-      if (!_isDetecting &&
+    await _cameraController!.startImageStream((CameraImage image) {
+      if (mounted &&
+          !_isDetecting &&
           !state.success &&
           state.phase != LivenessPhase.capturing &&
           state.phase != LivenessPhase.uploading &&
@@ -174,10 +191,20 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
       if (!mounted) return;
 
-      if (faces.isEmpty) {
+      if (faces.length != 1) {
         _onNoFace();
       } else {
-        _onFaceDetected(faces.first, image.width, image.height);
+        final face = faces.first;
+        final centerX = face.boundingBox.center.dx / image.width;
+        final centerY = face.boundingBox.center.dy / image.height;
+        if (centerX < 0.25 ||
+            centerX > 0.75 ||
+            centerY < 0.2 ||
+            centerY > 0.8) {
+          _onNoFace();
+        } else {
+          _onFaceDetected(face, image.width, image.height);
+        }
       }
     } catch (e) {
       // Silently skip frame errors
@@ -203,9 +230,8 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
     if (rotation == null) return null;
 
-    final format = Platform.isAndroid
-        ? InputImageFormat.nv21
-        : InputImageFormat.bgra8888;
+    final format =
+        Platform.isAndroid ? InputImageFormat.nv21 : InputImageFormat.bgra8888;
 
     // For NV21, concatenate all planes into one
     final allBytes = WriteBuffer();
@@ -288,17 +314,15 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
       message: "Yuz aniqlandi! Tayyorlanmoqda...",
     );
 
-    if (_faceDetectedTimer == null) {
-      _faceDetectedTimer = Timer(const Duration(milliseconds: 1500), () {
-        if (mounted && state.isFaceDetected) {
-          state = state.copyWith(
-            phase: LivenessPhase.checkingHeadRight,
-            message: "Boshingizni o'ngga buring",
-          );
-        }
-        _faceDetectedTimer = null;
-      });
-    }
+    _faceDetectedTimer ??= Timer(const Duration(milliseconds: 1500), () {
+      if (mounted && state.isFaceDetected) {
+        state = state.copyWith(
+          phase: LivenessPhase.checkingHeadRight,
+          message: "Boshingizni o'ngga buring",
+        );
+      }
+      _faceDetectedTimer = null;
+    });
   }
 
   void _handleCheckingHeadRight(Face face, int imageWidth) {
@@ -318,9 +342,13 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
     }
 
     // Fallback: landmark offset check
-    if (!turnedRight && noseBase != null && leftEye != null && rightEye != null) {
+    if (!turnedRight &&
+        noseBase != null &&
+        leftEye != null &&
+        rightEye != null) {
       final eyeMidX = (leftEye.position.x + rightEye.position.x) / 2.0;
-      final interEyeDist = (rightEye.position.x - leftEye.position.x).abs().toDouble();
+      final interEyeDist =
+          (rightEye.position.x - leftEye.position.x).abs().toDouble();
       if (interEyeDist > 0) {
         final offset = (noseBase.position.x - eyeMidX) / interEyeDist;
         // Negative offset = nose shifted left in image = user turned right (front camera mirrored)
@@ -358,7 +386,8 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
       final rightEye = face.landmarks[FaceLandmarkType.rightEye];
       if (noseBase != null && leftEye != null && rightEye != null) {
         final eyeMidX = (leftEye.position.x + rightEye.position.x) / 2.0;
-        final interEyeDist = (rightEye.position.x - leftEye.position.x).abs().toDouble();
+        final interEyeDist =
+            (rightEye.position.x - leftEye.position.x).abs().toDouble();
         if (interEyeDist > 0) {
           final offset = ((noseBase.position.x - eyeMidX) / interEyeDist).abs();
           if (offset < 0.1) {
@@ -397,14 +426,15 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
       if (dx < 0.02 && dy < 0.02) {
         _stabilityStart ??= DateTime.now();
 
-        final elapsed = DateTime.now().difference(_stabilityStart!).inMilliseconds;
+        final elapsed =
+            DateTime.now().difference(_stabilityStart!).inMilliseconds;
         if (elapsed >= _stabilityDurationMs) {
           state = state.copyWith(
             isStable: true,
             message: "Surat olinmoqda...",
             phase: LivenessPhase.capturing,
           );
-          _triggerAutoCapture();
+          unawaited(_captureAndSubmit());
           return;
         } else {
           state = state.copyWith(message: "Harakatsiz turing...");
@@ -419,27 +449,6 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
     _lastNoseOffsetY = noseY;
   }
 
-  void _triggerAutoCapture() {
-    if (_autoCaptureTriggered) return;
-    _autoCaptureTriggered = true;
-
-    // Stop image stream before taking picture
-    _stopImageStream();
-
-    // Small delay to let the stream fully stop, then capture + submit
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        _captureAndSubmit();
-      }
-    });
-  }
-
-  void _stopImageStream() {
-    try {
-      _cameraController?.stopImageStream();
-    } catch (_) {}
-  }
-
   String? _pendingType;
   int? _pendingLocationId;
 
@@ -451,21 +460,24 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
   /// Single method: capture photo + submit to API
   Future<void> _captureAndSubmit() async {
-    if (_cameraController == null || !_cameraController!.value.isInitialized) return;
+    final camera = _cameraController;
+    if (_autoCaptureTriggered ||
+        camera == null ||
+        !camera.value.isInitialized) {
+      return;
+    }
     if (_pendingType == null || _pendingLocationId == null) return;
-
-    state = state.copyWith(
-      isProcessing: true,
-      message: "Rasm olinmoqda...",
-      phase: LivenessPhase.uploading,
-    );
-
+    _autoCaptureTriggered = true;
+    state = state.copyWith(isProcessing: true, phase: LivenessPhase.capturing);
     try {
-      final XFile photo = await _cameraController!.takePicture();
+      if (camera.value.isStreamingImages) await camera.stopImageStream();
+      if (!mounted) return;
+      final photo = await camera.takePicture();
       final bytes = await photo.readAsBytes();
+      if (!mounted) return;
       final base64Photo = base64Encode(bytes);
-
-      state = state.copyWith(message: "Yuborilmoqda...");
+      state = state.copyWith(
+          message: 'Yuborilmoqda…', phase: LivenessPhase.uploading);
 
       await _repository.submitAttendance(
         type: _pendingType!,
@@ -473,19 +485,21 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
         photoBase64: base64Photo,
       );
 
+      if (!mounted) return;
       state = state.copyWith(
         isProcessing: false,
         success: true,
         message: "Muvaffaqiyatli!",
         phase: LivenessPhase.complete,
       );
-      _ref.read(dashboardProvider.notifier).refresh();
     } catch (e) {
+      if (!mounted) return;
       // Timeout bo'lsa so'rov serverga yetib borgan bo'lishi mumkin —
       // dashboard'ni yangilaymiz, foydalanuvchi holatini ko'rib qayta uriladi.
       final timedOut = isNetworkTimeout(e);
       if (timedOut) {
-        _ref.read(dashboardProvider.notifier).refresh();
+        await _ref.read(dashboardProvider.notifier).refresh();
+        if (!mounted) return;
       }
 
       state = state.copyWith(
@@ -499,17 +513,27 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
     }
   }
 
+  Future<void> _releaseCamera() async {
+    final camera = _cameraController;
+    if (camera == null) return;
+    try {
+      if (camera.value.isStreamingImages) await camera.stopImageStream();
+    } finally {
+      await camera.dispose();
+    }
+  }
+
   @override
   void dispose() {
     _faceDetectedTimer?.cancel();
-    _stopImageStream();
-    _cameraController?.dispose();
+    unawaited(_releaseCamera());
     _faceDetector.close();
     super.dispose();
   }
 }
 
-final livenessProvider = StateNotifierProvider.autoDispose<LivenessNotifier, LivenessState>((ref) {
+final livenessProvider =
+    StateNotifierProvider.autoDispose<LivenessNotifier, LivenessState>((ref) {
   final repository = ref.watch(dashboardRepositoryProvider);
   return LivenessNotifier(repository, ref);
 });

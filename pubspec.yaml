@@ -43,5 +43,13 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/
     - assets/icon.png
+    - assets/fonts/
+    - assets/desk/
+  fonts:
+    - family: DeskManrope
+      fonts:
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-ExtraBold.ttf
+          weight: 800

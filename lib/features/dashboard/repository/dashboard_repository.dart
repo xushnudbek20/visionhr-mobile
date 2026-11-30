@@ -1,8 +1,7 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
-import 'package:http_parser/http_parser.dart';
 import '../models/inout_model.dart';
-import '../../auth/models/user_model.dart';
 
 class DashboardRepository {
   final Dio _dio;
@@ -10,14 +9,11 @@ class DashboardRepository {
   DashboardRepository(this._dio);
 
   Future<Map<String, dynamic>> getUserDetails(int userId) async {
-    try {
-      final response = await _dio.get('/settings/users/$userId', queryParameters: {
-        'relations': 'locations|todayWorkDay|location|warehouse|employeeSchedule',
-      });
-      return Map<String, dynamic>.from(response.data['data']);
-    } catch (e) {
-      rethrow;
-    }
+    final response =
+        await _dio.get('/settings/users/$userId', queryParameters: {
+      'relations': 'locations|todayWorkDay|location|warehouse|employeeSchedule',
+    });
+    return Map<String, dynamic>.from(response.data['data']);
   }
 
   Future<List<InOutModel>> getAttendanceLogs({
@@ -25,18 +21,26 @@ class DashboardRepository {
     required String fromDate,
     required String toDate,
   }) async {
-    try {
+    final logs = <InOutModel>[];
+    var page = 1;
+    while (true) {
       final response = await _dio.get('/hr/in-outs', queryParameters: {
         'user_id': userId,
         'from_date': fromDate,
         'to_date': toDate,
+        'page': page,
+        'per_page': 100,
       });
-      final rawData = response.data['data'];
-      final List data = rawData is Map ? (rawData['data'] ?? []) : (rawData ?? []);
-      return data.map((json) => InOutModel.fromJson(Map<String, dynamic>.from(json))).toList();
-    } catch (e) {
-      rethrow;
+      final data = response.data['data'];
+      final rows = (data is Map ? data['data'] : data) as List;
+      logs.addAll(rows
+          .map((row) => InOutModel.fromJson(Map<String, dynamic>.from(row))));
+      if (data is! Map || page >= (int.tryParse('${data['last_page']}') ?? 1)) {
+        break;
+      }
+      page++;
     }
+    return logs;
   }
 
   Future<void> submitAttendance({
@@ -45,23 +49,17 @@ class DashboardRepository {
     required String photoBase64,
     String? comment,
   }) async {
-    final formData = FormData.fromMap({
-      'type': type,
-      'location_id': locationId.toString(),
-      'photo': MultipartFile.fromBytes(
-        base64Decode(photoBase64),
-        filename: 'photo.jpg',
-        contentType: MediaType('image', 'jpeg'),
-      ),
-      if (comment != null) 'comment': comment,
-    });
-
-    // Rasm yuborish sekin internetda uzoq davom etishi mumkin —
-    // shu so'rov uchun timeout kattaroq.
     await _dio.post(
       '/hr/in-outs',
-      data: formData,
+      data: FormData.fromMap({
+        'type': type,
+        'location_id': locationId.toString(),
+        'photo': MultipartFile.fromBytes(base64Decode(photoBase64),
+            filename: 'photo.jpg', contentType: DioMediaType('image', 'jpeg')),
+        if (comment != null) 'comment': comment,
+      }),
       options: Options(
+        contentType: 'multipart/form-data',
         sendTimeout: const Duration(seconds: 60),
         receiveTimeout: const Duration(seconds: 60),
       ),

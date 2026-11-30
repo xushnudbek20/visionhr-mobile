@@ -16,12 +16,14 @@ final authRepositoryProvider = Provider((ref) {
 final storageProvider = Provider((ref) => const FlutterSecureStorage());
 
 class AuthState {
+  final bool isCheckingToken;
   final bool isLoading;
   final String? error;
   final UserModel? user;
   final bool isAuthenticated;
 
   AuthState({
+    this.isCheckingToken = true,
     this.isLoading = false,
     this.error,
     this.user,
@@ -29,12 +31,14 @@ class AuthState {
   });
 
   AuthState copyWith({
+    bool? isCheckingToken,
     bool? isLoading,
     String? error,
     UserModel? user,
     bool? isAuthenticated,
   }) {
     return AuthState(
+      isCheckingToken: isCheckingToken ?? this.isCheckingToken,
       isLoading: isLoading ?? this.isLoading,
       error: error,
       user: user ?? this.user,
@@ -52,13 +56,29 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> checkToken() async {
-    final token = await _storage.read(key: 'token');
-    if (token != null) {
-      try {
+    state = state.copyWith(isCheckingToken: true, error: null);
+    try {
+      final token = await _storage.read(key: 'token');
+      if (token != null && token.isNotEmpty) {
         final user = await _repository.getMe();
-        state = state.copyWith(user: user, isAuthenticated: true);
-      } catch (e) {
+        if (mounted) {
+          state = state.copyWith(
+              user: user, isAuthenticated: true, isCheckingToken: false);
+        }
+      } else if (mounted) {
+        state = state.copyWith(isCheckingToken: false);
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
         await logout();
+      } else if (mounted) {
+        state =
+            state.copyWith(isCheckingToken: false, error: apiErrorMessage(e));
+      }
+    } catch (e) {
+      if (mounted) {
+        state =
+            state.copyWith(isCheckingToken: false, error: apiErrorMessage(e));
       }
     }
   }
@@ -69,11 +89,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final response = await _repository.login(login, password);
       final token = response['data']['token'];
       final userJson = response['data']['user'];
-      
-      await _storage.write(key: 'token', value: token);
+      if (token is! String ||
+          token.isEmpty ||
+          userJson is! Map<String, dynamic>) {
+        throw const FormatException('Invalid login response');
+      }
       final user = UserModel.fromJson(userJson);
-      
+      await _storage.write(key: 'token', value: token);
       state = state.copyWith(
+        isCheckingToken: false,
         isLoading: false,
         user: user,
         isAuthenticated: true,
@@ -99,7 +123,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await _storage.delete(key: 'token');
-    state = AuthState();
+    if (mounted) state = AuthState(isCheckingToken: false);
   }
 
   /// Update user model (e.g. after on_work_status changes)

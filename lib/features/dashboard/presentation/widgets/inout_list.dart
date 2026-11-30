@@ -1,160 +1,96 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:hr_mobile/shared/theme/desk.dart';
 import 'package:hr_mobile/features/dashboard/models/inout_model.dart';
-import 'package:hr_mobile/core/constants/app_colors.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 
 class InOutList extends StatelessWidget {
-  final List<InOutModel> logs;
+  const InOutList(
+      {super.key,
+      required this.logs,
+      this.title = 'Bugungi qaydlar',
+      this.emptyMessage = 'Bugun hali qayd yo‘q.'});
 
-  const InOutList({super.key, required this.logs});
+  final List<InOutModel> logs;
+  final String title;
+  final String emptyMessage;
 
   @override
   Widget build(BuildContext context) {
-    if (logs.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            children: [
-              Icon(Icons.inbox, size: 48, color: AppColors.secondary.withOpacity(0.3)),
-              const SizedBox(height: 12),
-              const Text(
-                "Hozircha hech qanday faollik yo'q",
-                style: TextStyle(color: AppColors.secondary),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          child: Text(
-            "BUGUNGI FAOLLIKLAR",
-            style: GoogleFonts.manrope(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AppColors.secondary,
-              letterSpacing: 1.1,
-            ),
-          ),
-        ),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: logs.length,
-          separatorBuilder: (context, index) => const Divider(height: 1),
-          itemBuilder: (context, index) {
-            final log = logs[index];
-            final time = DateFormat('HH:mm').format(DateTime.parse(log.createdAt).toLocal());
-            final isIn = log.type == 'in';
-
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12.0),
-              child: Row(
-                children: [
-                  Container(
-                    width: 4,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: isIn ? AppColors.primary : AppColors.error,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isIn ? "KIRISH" : "CHIQISH",
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isIn ? AppColors.primary : AppColors.error,
-                          ),
-                        ),
-                        Text(
-                          log.comment ?? "-",
-                          style: const TextStyle(fontSize: 12, color: AppColors.secondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _buildTimeAndPhoto(context, time, log.photo),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title, style: Desk.title(19)),
+      const SizedBox(height: 9),
+      if (logs.isEmpty)
+        Text(emptyMessage, style: const TextStyle(color: Desk.muted))
+      else
+        for (final log in logs) _activityCard(context, log),
+    ]);
   }
 
-  Widget _buildTimeAndPhoto(BuildContext context, String time, String? photo) {
-    return Row(
-      children: [
-        Text(
-          time,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(width: 12),
-        if (photo != null)
-          GestureDetector(
-            onTap: () => _showPhotoDialog(context, photo),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                image: DecorationImage(
-                  image: NetworkImage("https://api.visionhr.uz/storage/$photo"),
-                  fit: deforestation ? BoxFit.cover : BoxFit.cover,
-                ),
-              ),
-            ),
-          )
-        else
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.grey.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.no_photography, size: 20, color: Colors.grey),
-          ),
-      ],
-    );
+  Widget _activityCard(BuildContext context, InOutModel log) {
+    final date = DateTime.tryParse(log.createdAt)?.toLocal();
+    final time = date == null ? '—' : DateFormat('HH:mm').format(date);
+    final isIn = log.type == 'in';
+    final photo = log.photo;
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(children: [
+          CircleAvatar(
+              radius: 17,
+              backgroundColor: isIn ? Desk.mint : Desk.lavender,
+              child: Icon(
+                  isIn ? Icons.south_west_rounded : Icons.north_east_rounded,
+                  color: Desk.ink,
+                  size: 17)),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(isIn ? 'Ishga kirish' : 'Ishdan chiqish',
+                    style: Desk.title(14)),
+                if (log.comment?.isNotEmpty == true)
+                  Text(log.comment!,
+                      style: const TextStyle(fontSize: 12, color: Desk.muted)),
+              ])),
+          if (photo != null && photo.isNotEmpty)
+            IconButton(
+                tooltip: 'Qayd suratini ochish',
+                onPressed: () => _showPhotoDialog(context, photo),
+                icon: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.network(_photoUrl(photo),
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.image_outlined, size: 19)))),
+          const SizedBox(width: 6),
+          Text(time, style: Desk.title(16)),
+        ]));
   }
 
   void _showPhotoDialog(BuildContext context, String photo) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.network("https://api.visionhr.uz/storage/$photo"),
-            ),
+      builder: (dialogContext) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(dialogContext).height * 0.7,
+          child: Column(children: [
+            Expanded(
+                child: InteractiveViewer(
+              child: Image.network(_photoUrl(photo), fit: BoxFit.contain),
+            )),
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Yopish"),
-            ),
-          ],
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Yopish')),
+          ]),
         ),
       ),
     );
   }
-}
 
-// Fixed typo 'deforestation' -> 'BoxFit.cover' (it was a hallucination/auto-complete error)
-const bool deforestation = true; 
+  String _photoUrl(String photo) => photo.startsWith('https://')
+      ? photo
+      : 'https://api.visionhr.uz/storage/${photo.replaceFirst(RegExp(r'^/?storage/'), '')}';
+}

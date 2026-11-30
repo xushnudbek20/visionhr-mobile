@@ -1,30 +1,53 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:hr_mobile/main.dart';
+import 'package:hr_mobile/features/dashboard/presentation/widgets/action_card.dart';
+import 'package:hr_mobile/features/dashboard/presentation/widgets/stats_row.dart';
+import 'package:hr_mobile/features/dashboard/presentation/widgets/user_card.dart';
+import 'package:hr_mobile/features/dashboard/presentation/widgets/inout_list.dart';
+import 'package:hr_mobile/features/auth/models/user_model.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Action card shows the current attendance action',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: ActionCard(onWorkStatus: 1, onAction: () {})),
+    ));
+    expect(find.text('Ishni yakunlash'), findsOneWidget);
+    expect(find.text('Hozir\nishdasiz'), findsOneWidget);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('Dashboard cards fit a narrow screen with larger text',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.pumpWidget(MaterialApp(
+      home: MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                UserCard(
+                  user: UserModel(id: 1, name: 'Abdulaziz Muhammadaliyev'),
+                  details: const {
+                    'location': {'name': 'Markaziy filial, Toshkent shahri'}
+                  },
+                ),
+                ActionCard(onWorkStatus: 0, onAction: () {}),
+                const StatsRow(firstIn: '08:30', lastOut: '18:15'),
+                const InOutList(logs: []),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
   });
 }
