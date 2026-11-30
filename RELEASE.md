@@ -11,7 +11,7 @@ Bu fayl 2026-11-30 da Play Console'dan **tekshirib olingan** faktlarga asoslanga
 | Play'dagi joriy reliz | **versionCode 7, versionName 1.0.2** (21-aprel 2026) |
 | Play App Signing | **Yoqilgan** — asl imzolash kalitini Google saqlaydi |
 | Upload key | Lokal `android/app/visionhr.jks`, alias `visionhr` |
-| App Store Connect | Ilova hali yaratilmagan — birinchi submission |
+| App Store Connect | Ilova yaratildi: **Vision HR**, App ID `6840971507`, Team `JTKYT5PCT9` (Saeed Mahmood) |
 | Keyingi reliz | **1.0.3+8** (`pubspec.yaml` da o'rnatildi) |
 
 Play App Signing yoqilgani muhim: upload key yo'qolsa ham ilova boy berilmaydi —
@@ -78,12 +78,9 @@ Parollarni men so'ramayman — hammasini o'zingiz Codemagic interfeysiga kiritas
    Integrations → App Store Connect API → yangi kalit (Admin yoki App Manager).
    Codemagic → Teams → Integrations → App Store Connect, nomi **`VisionHR ASC Key`**
    (yaml shu nomni kutadi). Issuer ID, Key ID va `.p8` faylni kiritasiz.
-5. **Bundle ID ro'yxatdan o'tkazish** — Apple Developer portalda `uz.visionhr.mobile`
-   identifikatorini yarating, so'ng App Store Connect'da shu bundle ID bilan yangi
-   ilova oching.
-6. Ilova yaratilgandan keyin uning App Store ID'sini `ios-release` workflow'iga
-   `APP_STORE_APP_ID` o'zgaruvchisi sifatida qo'shing — shunda build raqami
-   TestFlight'dagidan avtomat oshadi.
+5. ~~Bundle ID va ilova~~ — bajarildi: `uz.visionhr.mobile` ro'yxatdan o'tkazildi,
+   App Store Connect'da **Vision HR** (App ID `6840971507`) yaratildi.
+   `APP_STORE_APP_ID` allaqachon `codemagic.yaml` da.
 
 ### Keystore parolini topish
 

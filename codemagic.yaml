@@ -96,6 +96,8 @@ workflows:
         bundle_identifier: uz.visionhr.mobile
       vars:
         BUNDLE_ID: "uz.visionhr.mobile"
+        # App Store Connect → Apps → Vision HR → URL'dagi raqam
+        APP_STORE_APP_ID: "6840971507"
 
     integrations:
       # Codemagic UI → Teams → Integrations → App Store Connect
