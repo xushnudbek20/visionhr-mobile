@@ -105,11 +105,15 @@ git show cb35bcc:android/app/build.gradle.kts | sed -n '24,27p'
 | Privacy Policy URL | `https://visionhr.uz/privacy` |
 | App Privacy (data types) | Name, Precise Location, Photos or Videos, User ID — har biri App Functionality · Linked · Tracking: No. **"Publish" tugmasini egasi bosishi kerak** |
 | Pricing | Free ($0.00), Base: United States |
-| Availability | 175 mamlakat, "Available on App Release" |
+| Availability | 175 mamlakat, "Available on App Release"; Mac va Vision Pro'da taqdim etish **o'chirilgan** (faqat iPhone) |
+| Category | Business / Productivity |
+| Content Rights | Uchinchi tomon kontenti yo'q |
+| Age Rating | **4+** (barcha savollar No/None) |
 
-Qolganlari: App Information (kategoriya Business), Age Rating (4+), versiya `1.0.3`,
-listing matni ([APPSTORE_LISTING.md](APPSTORE_LISTING.md)), skrinshotlar, App Review
-demo hisobi, va Codemagic uchun App Store Connect API kaliti (Admin roli kerak).
+Qolganlari: versiya `1.0.3`, Support/Marketing URL, listing matni (Subtitle,
+Description, Keywords — [APPSTORE_LISTING.md](APPSTORE_LISTING.md) ko'rib chiqilgach),
+skrinshotlar, App Review demo hisobi, build (Codemagic — App Store Connect API kaliti,
+Admin roli kerak).
 
 ## iOS: birinchi submission
 
