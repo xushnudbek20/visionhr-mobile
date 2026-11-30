@@ -96,6 +96,21 @@ git show cb35bcc:android/app/build.gradle.kts | sed -n '24,27p'
 > key qo'ying va Codemagic'dagi keystore'ni yangilang. App signing key Google'da,
 > shuning uchun ilova xavf ostida emas.
 
+## App Store Connect'da bajarilgan sozlamalar (2026-11-30)
+
+| Bo'lim | Holat |
+|---|---|
+| Bundle ID `uz.visionhr.mobile` | Apple Developer'da ro'yxatdan o'tdi (Team `JTKYT5PCT9`) |
+| Ilova | **Vision HR**, App ID `6840971507`, iOS, en-US, SKU `visionhr-mobile-001` |
+| Privacy Policy URL | `https://visionhr.uz/privacy` |
+| App Privacy (data types) | Name, Precise Location, Photos or Videos, User ID — har biri App Functionality · Linked · Tracking: No. **"Publish" tugmasini egasi bosishi kerak** |
+| Pricing | Free ($0.00), Base: United States |
+| Availability | 175 mamlakat, "Available on App Release" |
+
+Qolganlari: App Information (kategoriya Business), Age Rating (4+), versiya `1.0.3`,
+listing matni ([APPSTORE_LISTING.md](APPSTORE_LISTING.md)), skrinshotlar, App Review
+demo hisobi, va Codemagic uchun App Store Connect API kaliti (Admin roli kerak).
+
 ## iOS: birinchi submission
 
 Xcode o'rnatilgandan keyin:
