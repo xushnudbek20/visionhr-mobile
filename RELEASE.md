@@ -112,14 +112,13 @@ git show cb35bcc:android/app/build.gradle.kts | sed -n '24,27p'
 | iOS versiya | **1.0.3**, Copyright `2026 Vision HR`, Support/Marketing URL `https://visionhr.uz` |
 | Reliz usuli | **Manually release** — App Review tasdiqlagach ham "Release" tugmasini siz bosasiz |
 
-Qolganlari (hammasi egasi yoki Admin tomonidan):
-- App Privacy → **Publish** tugmasi (oyna ochiq turibdi)
-- Listing matni: Subtitle, Promotional Text, Description, Keywords —
-  [APPSTORE_LISTING.md](APPSTORE_LISTING.md) ko'rib chiqilgach kiritiladi
+| Listing matni | Subtitle, Promotional Text, Description, Keywords — kiritildi (2026-12-01); matn [APPSTORE_LISTING.md](APPSTORE_LISTING.md) dan |
+
+Qolganlari (hammasi egasi tomonidan):
+- **Build** — `ios-release-manual` (API kalitsiz): sertifikat + profil yuklash, pastdagi bo'lim
+- App Privacy → **Publish** tugmasi
 - App Review Information: demo login/parol, filial koordinatasi, aloqa ism/telefon/email
 - Skrinshotlar: 6.9" iPhone, 1290×2796, haqiqiy qurilmada (ML Kit simulyatorda ishlamaydi)
-- Build: Codemagic `ios-release` → App Store Connect API kaliti kerak → Saeed Mahmood
-  sizni Admin qilishi kerak
 
 ## iOS: API kalitsiz yo'l (Saeed'ga bog'liq emas) — `ios-release-manual`
 
