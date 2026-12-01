@@ -121,6 +121,42 @@ Qolganlari (hammasi egasi yoki Admin tomonidan):
 - Build: Codemagic `ios-release` → App Store Connect API kaliti kerak → Saeed Mahmood
   sizni Admin qilishi kerak
 
+## iOS: API kalitsiz yo'l (Saeed'ga bog'liq emas) — `ios-release-manual`
+
+App Store Connect API kaliti kerak emas. Sertifikat va profilni Apple Developer
+portalda **o'zingiz** yaratasiz (bundle ID'ni yarata olgan rolingiz yetadi).
+
+### 1. Sertifikat so'rovi (CSR) — Mac'da, Xcode shart emas
+1. **Keychain Access** → menyu *Keychain Access → Certificate Assistant →
+   Request a Certificate From a Certificate Authority…*
+2. User Email: Apple ID'ingiz; Common Name: `Vision HR Distribution`; CA Email: bo'sh;
+   **Saved to disk** → Continue → `CertificateSigningRequest.certSigningRequest`
+
+### 2. Distribution sertifikati — developer.apple.com
+1. Certificates, Identifiers & Profiles → **Certificates → +**
+2. **Apple Distribution** → Continue → CSR faylni yuklang → Continue → **Download**
+3. Yuklangan `.cer` ni ikki marta bosing (Keychain'ga tushadi) → Keychain Access →
+   *My Certificates* → `Apple Distribution: Saeed Mahmood (JTKYT5PCT9)` → o'ng tugma →
+   **Export** → format `.p12`, parol qo'ying (eslab qoling)
+
+### 3. Provisioning profile — developer.apple.com
+1. **Profiles → +** → Distribution: **App Store Connect** → Continue
+2. App ID: **Vision HR (uz.visionhr.mobile)** → sertifikat: hozirgina yaratilgan →
+   Profile Name: `visionhr_appstore` → Generate → **Download** (`.mobileprovision`)
+
+### 4. Codemagic'ga yuklash — codemagic.io → Settings → Code signing identities
+- **iOS certificates** → `.p12` + parol → Reference name: **`visionhr_dist`**
+- **iOS provisioning profiles** → `.mobileprovision` → Reference name: **`visionhr_appstore`**
+
+Nomlar `codemagic.yaml` dagi bilan harfma-harf bir xil bo'lsin.
+
+### 5. Build va yuklash
+- Codemagic → visionhr-mobile → *Start new build* → branch `release/codemagic-setup`
+  → workflow **ios-release-manual**. ~15–25 daqiqa.
+- Artifact'dan `hr_mobile.ipa` ni yuklab oling.
+- **Transporter** (Mac App Store, bepul) → Apple ID bilan kiring → `.ipa` ni tashlang →
+  **Deliver**. 10–30 daqiqada App Store Connect → TestFlight'da paydo bo'ladi.
+
 ## iOS: birinchi submission
 
 Xcode o'rnatilgandan keyin:
