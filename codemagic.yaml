@@ -162,3 +162,65 @@ workflows:
         notify:
           success: true
           failure: true
+
+  # ───────────────────────────────────────────────────────────────
+  # iOS → qo'lda imzolash (App Store Connect API kaliti KERAK EMAS)
+  # Sertifikat (.p12) va App Store provisioning profile Codemagic →
+  # Settings → Code signing identities ga yuklanadi. Chiqadigan .ipa
+  # Transporter ilovasi orqali App Store Connect'ga yuklanadi.
+  # ───────────────────────────────────────────────────────────────
+  ios-release-manual:
+    name: iOS release (qo'lda imzolash, API kalitsiz)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+
+    environment:
+      <<: *flutter_env
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        # Codemagic'dagi reference name'lar aynan shunday bo'lishi kerak
+        certificates:
+          - visionhr_dist
+        provisioning_profiles:
+          - visionhr_appstore
+      vars:
+        BUNDLE_ID: "uz.visionhr.mobile"
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
+
+    scripts:
+      - name: Flutter paketlarini olish
+        script: flutter pub get
+
+      - name: CocoaPods o'rnatish
+        script: |
+          set -e
+          cd ios && pod install
+
+      - name: Imzolash profillarini Xcode loyihasiga qo'llash
+        script: xcode-project use-profiles
+
+      - name: IPA yig'ish
+        script: |
+          set -e
+          # Build raqami pubspec.yaml dan (1.0.3+8). Keyingi yuklashda +1 qiling.
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      # Yuklash Transporter orqali qo'lda qilinadi: .ipa ni artifact'dan
+      # yuklab olib, Transporter'ga tashlang (Apple ID bilan kiriladi).
+      email:
+        recipients:
+          - xushnud.khan@gmail.com
+        notify:
+          success: true
+          failure: true
