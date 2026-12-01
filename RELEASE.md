@@ -149,6 +149,13 @@ portalda **o'zingiz** yaratasiz (bundle ID'ni yarata olgan rolingiz yetadi).
 
 Nomlar `codemagic.yaml` dagi bilan harfma-harf bir xil bo'lsin.
 
+### Hozirgi holat (2026-12-02, 00:10)
+- Sertifikat va profil Codemagic'ga yuklangan: `visionhr_dist`, `visionhr_appstore`
+- **Build #1 ishga tushirilgan**: https://codemagic.io/app/6b0d58488c09fdba0888de2d/build/6b0f17707db6af2a27663446
+  (workflow `ios-release-manual`, branch `release/codemagic-setup`, commit `ecb46fb`).
+  Bepul macOS navbatida — tugagach artifact'larda `hr_mobile.ipa` paydo bo'ladi.
+- Keyingi qadam: `.ipa` ni yuklab olib **Transporter** bilan App Store Connect'ga yuklash.
+
 ### 5. Build va yuklash
 - Codemagic → visionhr-mobile → *Start new build* → branch `release/codemagic-setup`
   → workflow **ios-release-manual**. ~15–25 daqiqa.
