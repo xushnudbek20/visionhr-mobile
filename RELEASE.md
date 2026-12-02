@@ -150,6 +150,13 @@ portalda **o'zingiz** yaratasiz (bundle ID'ni yarata olgan rolingiz yetadi).
 Nomlar `codemagic.yaml` dagi bilan harfma-harf bir xil bo'lsin.
 
 ### Hozirgi holat (2026-12-02)
+- **Android 1.0.4 (9)** yig'ildi va imzolandi (`3A:D3:A3:34…`):
+  `~/Desktop/visionhr-ios-signing/VisionHR-1.0.4-build9.aab` (Play uchun) va
+  `VisionHR-1.0.4-build9-TEST.apk` (qurilmada sinash uchun). Play'ga yuklash —
+  qurilmada liveness tasdiqlangandan keyin.
+- **iOS build #2** (1.0.4, commit `6efe21e`): https://codemagic.io/app/6b0d58488c09fdba0888de2d/build/6b0fa7f67db6af2a27666bfc
+  Tugagach `.ipa` → Transporter. Transporter'ga **ASC'dagi Gmail Apple ID** bilan kiriladi
+  (`xushnudxudoynazarov@gm…`), `…@abbot.uz` EMAS (u boshqa team — "No suitable application records").
 - **1.0.4+9**: liveness soddalashtirildi (markaz tekshiruvi olib tashlandi, kadr yo'qolishi
   progressni o'chirmaydi, bosh burish ikki tomonga ham qabul qilinadi). Android va iOS
   shu versiyadan qayta yig'iladi.
