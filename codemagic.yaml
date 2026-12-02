@@ -11,6 +11,43 @@ definitions:
     java: 17
 
 workflows:
+
+  # ───────────────────────────────────────────────────────────────
+  # ANDROID → faqat imzolangan AAB (Play API'siz, qo'lda yuklash uchun)
+  # ───────────────────────────────────────────────────────────────
+  android-aab-manual:
+    name: Android AAB (manual upload)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      <<: *flutter_env
+      android_signing:
+        - visionhr
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/.gradle/caches
+
+    scripts:
+      - name: Flutter paketlarini olish
+        script: flutter pub get
+
+      - name: Imzolangan AAB yig'ish
+        script: |
+          set -e
+          # Build raqami pubspec.yaml'dagi "+N" qismidan olinadi —
+          # Play'dagi eng katta versionCode'dan katta bo'lishi shart.
+          VISIONHR_KEYSTORE_PATH="$CM_KEYSTORE_PATH" \
+          VISIONHR_KEY_ALIAS="$CM_KEY_ALIAS" \
+          VISIONHR_KEY_PASSWORD="$CM_KEY_PASSWORD" \
+          VISIONHR_STORE_PASSWORD="$CM_KEYSTORE_PASSWORD" \
+          flutter build appbundle --release
+
+    artifacts:
+      - build/**/outputs/bundle/**/*.aab
+      - build/**/outputs/**/mapping.txt
   # ───────────────────────────────────────────────────────────────
   # ANDROID → Google Play
   # ───────────────────────────────────────────────────────────────
