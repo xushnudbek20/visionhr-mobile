@@ -4,7 +4,10 @@ import 'package:hr_mobile/core/network/api_error.dart';
 import 'package:hr_mobile/features/auth/presentation/login_provider.dart';
 import 'package:hr_mobile/features/day_off/day_off_screen.dart';
 import 'package:hr_mobile/features/manage/add_employee_screen.dart';
+import 'package:hr_mobile/features/manage/fine_bonus_screen.dart';
 import 'package:hr_mobile/features/manage/manage_repository.dart';
+import 'package:hr_mobile/features/manage/salaries_screen.dart';
+import 'package:hr_mobile/features/manage/vacancies_screen.dart';
 import 'package:hr_mobile/shared/theme/desk.dart';
 
 String _hm(DateTime? t) => t == null
@@ -101,6 +104,8 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: [
                 _Summary(day: d, isToday: _isToday),
+                const SizedBox(height: 14),
+                const _QuickActions(),
                 const SizedBox(height: 14),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -217,6 +222,52 @@ class _Summary extends StatelessWidget {
             'Hozir ishda: ${day.count('working')} · ketgan: ${day.count('left')} · jami: ${day.count('total')}',
             style: const TextStyle(color: Desk.muted, fontSize: 13)),
       ],
+    ]);
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(
+            String label, IconData icon, Color bg, Widget Function() page) =>
+        Expanded(
+          child: Material(
+            color: bg,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => page())),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                child: Column(children: [
+                  Icon(icon, color: Desk.night),
+                  const SizedBox(height: 6),
+                  Text(label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Desk.night,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+          ),
+        );
+
+    return Row(children: [
+      tile('Oyliklar', Icons.payments_outlined, Desk.lavender,
+          () => const SalariesScreen()),
+      const SizedBox(width: 8),
+      tile('Bonus / Jarima', Icons.swap_vert_rounded, Desk.peach,
+          () => const FineBonusScreen()),
+      const SizedBox(width: 8),
+      tile('Vakansiyalar', Icons.work_outline_rounded, Desk.mint,
+          () => const VacanciesScreen()),
     ]);
   }
 }
