@@ -76,16 +76,16 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen> {
           'Bir zum kameraga qarab turing.'
         ),
       LivenessPhase.detectingFace => (
-          'Yuzingizni ramkaga joylang',
+          'Yuzingizni kameraga qarating',
           'Yorug‘ joyda telefonni ko‘z balandligida ushlang.'
         ),
       LivenessPhase.checkingHeadRight => (
-          'Boshingizni o‘ngga buring',
-          'Telefonni joyida ushlab, faqat boshingizni buring.'
+          'Boshingizni yon tomonga buring',
+          'O‘ngga yoki chapga — qaysi qulay bo‘lsa. Telefon joyida tursin.'
         ),
       LivenessPhase.checkingHeadCenter => (
           'Kameraga to‘g‘ri qarang',
-          'Yuzingizni yana ramka markaziga keltiring.'
+          'Boshingizni qaytarib, kameraga qarang.'
         ),
       LivenessPhase.checkingStability => (
           'Harakatsiz turing',
@@ -321,7 +321,7 @@ class _Steps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const steps = ['Yuz', 'O‘ngga', 'Markaz', 'Surat'];
+    const steps = ['Yuz', 'Burish', 'Markaz', 'Surat'];
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (var i = 0; i < steps.length; i++) ...[
         if (i > 0) const SizedBox(width: 6),

@@ -44,3 +44,12 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/app/*.jks
+
+# Signing secrets — hech qachon commit qilinmasin
+*.jks
+*.keystore
+**/key.properties
+*.p12
+*.mobileprovision
+*.cer
+ios/ExportOptions.plist

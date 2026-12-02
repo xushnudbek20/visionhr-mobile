@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hr_mobile/shared/widgets/vision_brand.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hr_mobile/features/auth/presentation/login_provider.dart';
@@ -59,7 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('VisionHR', style: Desk.title(20)),
+                            const VisionBrand(size: 24),
                             if (!keyboard) ...[
                               const SizedBox(height: 30),
                               Text('Ish stolingizga\nxush kelibsiz.',
