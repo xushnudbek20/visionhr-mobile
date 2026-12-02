@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hr_mobile/features/auth/presentation/login_provider.dart';
 import 'package:hr_mobile/features/auth/presentation/login_screen.dart';
-import 'package:hr_mobile/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:hr_mobile/features/home/home_shell.dart';
 import 'package:hr_mobile/shared/theme/app_theme.dart';
 
 void main() {
@@ -28,7 +28,7 @@ class MyApp extends ConsumerWidget {
       home: authState.isCheckingToken
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : authState.isAuthenticated
-              ? const DashboardScreen()
+              ? const HomeShell()
               : const LoginScreen(),
     );
   }

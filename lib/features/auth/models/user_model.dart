@@ -6,6 +6,7 @@ class UserModel {
   final int? onWorkStatus;
   final Role? role;
   final bool canReviewDayOffRequests;
+  final bool canManageStaff;
 
   UserModel({
     required this.id,
@@ -15,6 +16,7 @@ class UserModel {
     this.onWorkStatus,
     this.role,
     this.canReviewDayOffRequests = false,
+    this.canManageStaff = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +28,7 @@ class UserModel {
       onWorkStatus: json['on_work_status'],
       role: json['role'] != null ? Role.fromJson(json['role']) : null,
       canReviewDayOffRequests: json['can_review_day_off_requests'] == true,
+      canManageStaff: json['can_manage_staff'] == true,
     );
   }
 
@@ -37,6 +40,7 @@ class UserModel {
     int? onWorkStatus,
     Role? role,
     bool? canReviewDayOffRequests,
+    bool? canManageStaff,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -47,6 +51,7 @@ class UserModel {
       role: role ?? this.role,
       canReviewDayOffRequests:
           canReviewDayOffRequests ?? this.canReviewDayOffRequests,
+      canManageStaff: canManageStaff ?? this.canManageStaff,
     );
   }
 
@@ -59,6 +64,7 @@ class UserModel {
       'on_work_status': onWorkStatus,
       'role': role?.toJson(),
       'can_review_day_off_requests': canReviewDayOffRequests,
+      'can_manage_staff': canManageStaff,
     };
   }
 }
