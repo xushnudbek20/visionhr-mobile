@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hr_mobile/shared/widgets/vision_brand.dart';
 import 'package:hr_mobile/shared/theme/desk.dart';
 
 class ActionCard extends StatelessWidget {
@@ -80,7 +81,7 @@ class ActionCard extends StatelessWidget {
                     Padding(
                         padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
                         child: Row(children: [
-                          Text('VisionHR', style: Desk.title(18, fg)),
+                          VisionBrand(size: 20, color: fg),
                           const Spacer(),
                           if (onLogout != null)
                             IconButton(
