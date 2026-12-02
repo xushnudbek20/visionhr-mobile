@@ -12,7 +12,7 @@ Bu fayl 2026-11-30 da Play Console'dan **tekshirib olingan** faktlarga asoslanga
 | Play App Signing | **Yoqilgan** — asl imzolash kalitini Google saqlaydi |
 | Upload key | Lokal `android/app/visionhr.jks`, alias `visionhr` |
 | App Store Connect | Ilova yaratildi: **Vision HR**, App ID `6840971507`, Team `JTKYT5PCT9` (Saeed Mahmood) |
-| Keyingi reliz | **1.0.3+8** (`pubspec.yaml` da o'rnatildi) |
+| Keyingi reliz | **1.0.4+9** — liveness (yuz tasdiqlash) tuzatishi bilan; 1.0.3 iOS'ga yuklanmaydi |
 
 Play App Signing yoqilgani muhim: upload key yo'qolsa ham ilova boy berilmaydi —
 Play Console → App signing → Upload key → **Request reset** orqali yangisini qo'yish mumkin
@@ -149,7 +149,12 @@ portalda **o'zingiz** yaratasiz (bundle ID'ni yarata olgan rolingiz yetadi).
 
 Nomlar `codemagic.yaml` dagi bilan harfma-harf bir xil bo'lsin.
 
-### Hozirgi holat (2026-12-02, 00:10)
+### Hozirgi holat (2026-12-02)
+- **1.0.4+9**: liveness soddalashtirildi (markaz tekshiruvi olib tashlandi, kadr yo'qolishi
+  progressni o'chirmaydi, bosh burish ikki tomonga ham qabul qilinadi). Android va iOS
+  shu versiyadan qayta yig'iladi.
+
+#### Oldingi (1.0.3+8)
 - Sertifikat va profil Codemagic'ga yuklangan: `visionhr_dist`, `visionhr_appstore`
 - **Build #1 muvaffaqiyatli** (2026-12-02, 18m 46s): https://codemagic.io/app/6b0d58488c09fdba0888de2d/build/6b0f17707db6af2a27663446
   Artifact `hr_mobile.ipa` tekshirildi: `uz.visionhr.mobile` 1.0.3 (8), profil

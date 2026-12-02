@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -91,14 +92,22 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
     ),
   );
 
-  // Timers for phase transitions
-  Timer? _faceDetectedTimer;
   DateTime? _stabilityStart;
   double? _lastNoseOffsetX;
   double? _lastNoseOffsetY;
 
-  static const _stabilityDurationMs = 800;
+  // Kadr hisoblagichlari: bitta yo'qolgan kadr progressni o'chirmasligi uchun.
+  int _goodFrames = 0;
+  int _missFrames = 0;
+
+  static const _stabilityDurationMs = 500;
+  static const _stabilityTolerance = 0.03;
   static const _headTurnThreshold = 0.15; // nose offset ratio threshold
+  static const _headTurnDegrees = 15.0;
+  static const _minFaceRatio = 0.18; // yuz kalta tomoni / kadr kalta tomoni
+  static const _framesToConfirmFace = 4; // 1-qadam uchun ketma-ket yaxshi kadrlar
+  static const _softMissLimit = 6; // ~0.5 s: ogohlantirish
+  static const _hardMissLimit = 20; // ~2 s: boshiga qaytish
 
   LivenessNotifier(this._repository, this._ref) : super(LivenessState());
 
@@ -191,20 +200,26 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
       if (!mounted) return;
 
-      if (faces.length != 1) {
+      // Eng katta yuzni olamiz (fonda kichik yuz bo'lsa xalaqit bermasin).
+      // Ramka markazi tekshirilmaydi — yuz yetarlicha yaqin bo'lsa kifoya.
+      // O'lcham kadrning kalta tomoniga nisbatan olinadi, shuning uchun
+      // sensor aylanishiga (landshaft/portret) bog'liq emas.
+      Face? face;
+      for (final f in faces) {
+        if (face == null ||
+            f.boundingBox.width * f.boundingBox.height >
+                face.boundingBox.width * face.boundingBox.height) {
+          face = f;
+        }
+      }
+      final frameShort = math.min(image.width, image.height).toDouble();
+      final faceShort = face == null
+          ? 0.0
+          : math.min(face.boundingBox.width, face.boundingBox.height);
+      if (face == null || faceShort / frameShort < _minFaceRatio) {
         _onNoFace();
       } else {
-        final face = faces.first;
-        final centerX = face.boundingBox.center.dx / image.width;
-        final centerY = face.boundingBox.center.dy / image.height;
-        if (centerX < 0.25 ||
-            centerX > 0.75 ||
-            centerY < 0.2 ||
-            centerY > 0.8) {
-          _onNoFace();
-        } else {
-          _onFaceDetected(face, image.width, image.height);
-        }
+        _onFaceDetected(face, image.width, image.height);
       }
     } catch (e) {
       // Silently skip frame errors
@@ -267,17 +282,30 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
   void _onNoFace() {
     if (!mounted) return;
-    _faceDetectedTimer?.cancel();
-    _faceDetectedTimer = null;
+    _goodFrames = 0;
     _stabilityStart = null;
+    _missFrames++;
 
-    if (state.phase == LivenessPhase.detectingFace ||
+    final inFlow = state.phase == LivenessPhase.detectingFace ||
         state.phase == LivenessPhase.checkingHeadRight ||
         state.phase == LivenessPhase.checkingHeadCenter ||
-        state.phase == LivenessPhase.checkingStability) {
+        state.phase == LivenessPhase.checkingStability;
+    if (!inFlow) return;
+
+    // Qisqa yo'qolish (bosh burilganda bo'ladi): faqat belgini o'chiramiz,
+    // qadam va yutuqlar saqlanadi.
+    if (_missFrames >= _softMissLimit && state.isFaceDetected) {
       state = state.copyWith(
         isFaceDetected: false,
-        message: "Yuzingizni ramkaga joylashtiring",
+        message: state.message,
+      );
+    }
+    // Uzoq yo'qolish: boshidan boshlaymiz.
+    if (_missFrames >= _hardMissLimit &&
+        state.phase != LivenessPhase.detectingFace) {
+      state = state.copyWith(
+        isFaceDetected: false,
+        message: "Yuzingizni kameraga qarating",
         phase: LivenessPhase.detectingFace,
         headTurnedRight: false,
         headReturnedCenter: false,
@@ -288,8 +316,9 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
   void _onFaceDetected(Face face, int imageWidth, int imageHeight) {
     if (!mounted) return;
+    _missFrames = 0;
 
-    state = state.copyWith(isFaceDetected: true);
+    state = state.copyWith(isFaceDetected: true, message: state.message);
 
     switch (state.phase) {
       case LivenessPhase.detectingFace:
@@ -310,19 +339,16 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
   }
 
   void _handleDetectingFace(Face face) {
+    _goodFrames++;
+    if (_goodFrames < _framesToConfirmFace) {
+      state = state.copyWith(message: "Yuz aniqlandi! Tayyorlanmoqda...");
+      return;
+    }
+    _goodFrames = 0;
     state = state.copyWith(
-      message: "Yuz aniqlandi! Tayyorlanmoqda...",
+      phase: LivenessPhase.checkingHeadRight,
+      message: "Boshingizni yon tomonga buring",
     );
-
-    _faceDetectedTimer ??= Timer(const Duration(milliseconds: 1500), () {
-      if (mounted && state.isFaceDetected) {
-        state = state.copyWith(
-          phase: LivenessPhase.checkingHeadRight,
-          message: "Boshingizni o'ngga buring",
-        );
-      }
-      _faceDetectedTimer = null;
-    });
   }
 
   void _handleCheckingHeadRight(Face face, int imageWidth) {
@@ -336,8 +362,10 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
     bool turnedRight = false;
 
-    // Primary: Euler angle check — turned right means headY < -15 degrees
-    if (headY < -15.0) {
+    // Birlamchi: Euler burchagi. O'ngga ham, chapga ham qabul qilinadi —
+    // ko'zgu ko'rinishida odamlar ko'pincha teskari tomonga buradi,
+    // jonlilik uchun yo'nalish emas, burilishning o'zi muhim.
+    if (headY.abs() >= _headTurnDegrees) {
       turnedRight = true;
     }
 
@@ -351,8 +379,7 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
           (rightEye.position.x - leftEye.position.x).abs().toDouble();
       if (interEyeDist > 0) {
         final offset = (noseBase.position.x - eyeMidX) / interEyeDist;
-        // Negative offset = nose shifted left in image = user turned right (front camera mirrored)
-        if (offset < -_headTurnThreshold) {
+        if (offset.abs() >= _headTurnThreshold) {
           turnedRight = true;
         }
       }
@@ -365,7 +392,7 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
         message: "Zo'r! Endi kameraga to'g'ri qarang",
       );
     } else {
-      state = state.copyWith(message: "Boshingizni o'ngga buring");
+      state = state.copyWith(message: "Boshingizni yon tomonga buring");
     }
   }
 
@@ -374,8 +401,8 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
     bool centered = false;
 
-    // Primary: Euler angle near zero
-    if (headY.abs() < 10.0) {
+    // Birlamchi: Euler burchagi markazga yaqin
+    if (headY.abs() < _headTurnDegrees) {
       centered = true;
     }
 
@@ -390,7 +417,7 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
             (rightEye.position.x - leftEye.position.x).abs().toDouble();
         if (interEyeDist > 0) {
           final offset = ((noseBase.position.x - eyeMidX) / interEyeDist).abs();
-          if (offset < 0.1) {
+          if (offset < 0.12) {
             centered = true;
           }
         }
@@ -399,6 +426,8 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
     if (centered) {
       _stabilityStart = null;
+      _lastNoseOffsetX = null;
+      _lastNoseOffsetY = null;
       state = state.copyWith(
         headReturnedCenter: true,
         phase: LivenessPhase.checkingStability,
@@ -423,7 +452,7 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
       final dx = (noseX - _lastNoseOffsetX!).abs();
       final dy = (noseY - _lastNoseOffsetY!).abs();
 
-      if (dx < 0.02 && dy < 0.02) {
+      if (dx < _stabilityTolerance && dy < _stabilityTolerance) {
         _stabilityStart ??= DateTime.now();
 
         final elapsed =
@@ -525,7 +554,6 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
 
   @override
   void dispose() {
-    _faceDetectedTimer?.cancel();
     unawaited(_releaseCamera());
     _faceDetector.close();
     super.dispose();
