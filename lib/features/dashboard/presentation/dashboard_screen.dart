@@ -8,6 +8,7 @@ import 'package:hr_mobile/features/dashboard/presentation/widgets/user_card.dart
 import 'package:hr_mobile/features/dashboard/presentation/widgets/action_card.dart';
 import 'package:hr_mobile/features/dashboard/presentation/monthly_report_screen.dart';
 import 'package:hr_mobile/features/day_off/day_off_screen.dart';
+import 'package:hr_mobile/features/finance/my_salary.dart';
 import 'package:hr_mobile/features/dashboard/presentation/widgets/inout_list.dart';
 import 'package:hr_mobile/features/dashboard/presentation/liveness/liveness_screen.dart';
 import 'package:hr_mobile/core/utils/haversine_util.dart';
@@ -203,6 +204,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                               .push(MaterialPageRoute<void>(
                                                   builder: (_) =>
                                                       const MonthlyReportScreen())),
+                                        )),
+                                    const SizedBox(height: 10),
+                                    Material(
+                                        color: Desk.mint,
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: ListTile(
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16)),
+                                          leading: const Icon(
+                                              Icons.account_balance_wallet_outlined,
+                                              color: Desk.night),
+                                          title: Text('Mening oyligim',
+                                              style:
+                                                  Desk.title(16, Desk.night)),
+                                          subtitle: const Text(
+                                              'KPI, bonus va jarimalar'),
+                                          trailing: const Icon(
+                                              Icons.arrow_forward_rounded,
+                                              color: Desk.night),
+                                          onTap: () => Navigator.of(context)
+                                              .push(MaterialPageRoute<void>(
+                                                  builder: (_) =>
+                                                      const MySalaryScreen())),
                                         )),
                                     const SizedBox(height: 10),
                                     Material(
