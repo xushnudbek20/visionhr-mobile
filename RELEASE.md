@@ -151,10 +151,13 @@ Nomlar `codemagic.yaml` dagi bilan harfma-harf bir xil bo'lsin.
 
 ### Hozirgi holat (2026-12-02, 00:10)
 - Sertifikat va profil Codemagic'ga yuklangan: `visionhr_dist`, `visionhr_appstore`
-- **Build #1 ishga tushirilgan**: https://codemagic.io/app/6b0d58488c09fdba0888de2d/build/6b0f17707db6af2a27663446
-  (workflow `ios-release-manual`, branch `release/codemagic-setup`, commit `ecb46fb`).
-  Bepul macOS navbatida — tugagach artifact'larda `hr_mobile.ipa` paydo bo'ladi.
-- Keyingi qadam: `.ipa` ni yuklab olib **Transporter** bilan App Store Connect'ga yuklash.
+- **Build #1 muvaffaqiyatli** (2026-12-02, 18m 46s): https://codemagic.io/app/6b0d58488c09fdba0888de2d/build/6b0f17707db6af2a27663446
+  Artifact `hr_mobile.ipa` tekshirildi: `uz.visionhr.mobile` 1.0.3 (8), profil
+  `visionhr_appstore`, imzo Apple Distribution (JTKYT5PCT9), codesign OK, arm64.
+  Lokal nusxa: `~/Desktop/visionhr-ios-signing/VisionHR-1.0.3-build8.ipa`
+- Keyingi qadam: **Transporter** → Apple ID bilan kirish → `.ipa` → Deliver.
+  10–30 daqiqada App Store Connect → TestFlight'da ko'rinadi; so'ng versiya 1.0.3 ga
+  build biriktiriladi.
 
 ### 5. Build va yuklash
 - Codemagic → visionhr-mobile → *Start new build* → branch `release/codemagic-setup`
